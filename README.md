@@ -55,4 +55,4 @@ canvas → crop + center to 28x28 → Flask /predict → CNN → probabilities �
 
 ---
 
-<p align="center">made with ♡ by Princess</p>
+<p align="center">made with Sanjana Karthikeyan </p>
