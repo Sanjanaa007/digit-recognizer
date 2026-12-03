@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>digit recognizer ♡</title>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --hot:#ff4f9a; --pink:#ff8cc0; --mid:#ffb6d5; --light:#ffe3f0; --ink:#7a2a55; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: 'Quicksand', sans-serif; color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 20%, #fff5fa, transparent 40%),
+        radial-gradient(circle at 85% 80%, #ffd0e6, transparent 40%),
+        linear-gradient(135deg, #ffd6e8, #ffc2dd 50%, #ffe3f0);
+    }
+    h1 { margin: 0 0 18px; font-size: 34px; text-shadow: 3px 3px 0 #fff; }
+    .card {
+      display: flex; gap: 32px; flex-wrap: wrap; justify-content: center;
+      background: #fff9fc; border: 4px solid var(--mid); border-radius: 32px;
+      padding: 28px 32px;
+      box-shadow: 0 10px 0 var(--mid), 0 24px 40px rgba(255,79,154,.25);
+    }
+    canvas {
+      border: 4px dashed var(--pink); border-radius: 24px; background: #fff;
+      touch-action: none; cursor: crosshair; display: block;
+    }
+    button {
+      margin-top: 14px; width: 100%; padding: 12px; font: 700 16px 'Quicksand', sans-serif;
+      color: #fff; background: var(--hot); border: none; border-radius: 999px;
+      box-shadow: 0 5px 0 #d93a80; cursor: pointer;
+    }
+    button:active { transform: translateY(4px); box-shadow: 0 1px 0 #d93a80; }
+    .result { width: 230px; text-align: center; }
+    #face { font-size: 22px; min-height: 30px; }
+    #digit {
+      font-size: 110px; font-weight: 700; margin: 0; line-height: 1.1;
+      color: var(--hot); text-shadow: 4px 4px 0 var(--light);
+    }
+    #sure { font-size: 14px; min-height: 20px; margin-bottom: 12px; }
+    .bar { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 3px 0; }
+    .bar span { width: 14px; font-weight: 700; }
+    .track { flex: 1; height: 12px; background: var(--light); border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--pink), var(--hot));
+            border-radius: 99px; transition: width .15s; }
+    .sparkle { position: fixed; pointer-events: none; opacity: .6; animation: float 6s ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-14px) rotate(10deg); } }
+  </style>
+</head>
+<body>
+  <span class="sparkle" style="top:8%;left:10%;font-size:30px">✨</span>
+  <span class="sparkle" style="top:15%;right:12%;font-size:24px;animation-delay:1s">🌸</span>
+  <span class="sparkle" style="bottom:12%;left:14%;font-size:26px;animation-delay:2s">💖</span>
+  <span class="sparkle" style="bottom:18%;right:10%;font-size:30px;animation-delay:3s">🎀</span>
+
+  <h1>♡ digit recognizer ♡</h1>
+
+  <div class="card">
+    <div>
+      <canvas id="c" width="280" height="280"></canvas>
+      <button onclick="clearCanvas()">clear ✿</button>
+    </div>
+    <div class="result">
+      <div id="face">(・ω・)</div>
+      <p id="digit">?</p>
+      <div id="sure">draw me a number~</div>
+      <div id="bars"></div>
+    </div>
+  </div>
+
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");               // what you see (pink on white)
+const m = document.createElement("canvas");   // hidden copy (white on black, for the model)
+m.width = m.height = 280;
+const mctx = m.getContext("2d");
+const small = document.createElement("canvas");
+small.width = small.height = 28;
+const sctx = small.getContext("2d");
+
+const bars = document.getElementById("bars");
+for (let i = 0; i < 10; i++)
+  bars.insertAdjacentHTML("beforeend",
+    `<div class="bar"><span>${i}</span><div class="track"><div class="fill" id="f${i}"></div></div></div>`);
+
+function setStyle() {
+  ctx.strokeStyle = "#ff4f9a";
+  mctx.strokeStyle = "#fff";
+  for (const x of [ctx, mctx]) { x.lineWidth = 20; x.lineCap = x.lineJoin = "round"; }
+}
+
+function reset(face, text) {
+  document.getElementById("face").textContent = face;
+  document.getElementById("digit").textContent = "?";
+  document.getElementById("sure").textContent = text;
+  document.querySelectorAll(".fill").forEach(f => f.style.width = 0);
+}
+
+function clearCanvas() {
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 280, 280);
+  mctx.fillStyle = "#000"; mctx.fillRect(0, 0, 280, 280);
+  setStyle();
+  reset("(・ω・)", "draw me a number~");
+}
+clearCanvas();
+
+let drawing = false, timer = null;
+
+c.addEventListener("pointerdown", e => {
+  drawing = true;
+  for (const x of [ctx, mctx]) {
+    x.beginPath(); x.moveTo(e.offsetX, e.offsetY);
+    x.lineTo(e.offsetX + 0.1, e.offsetY); x.stroke();   // dot on tap
+  }
+});
+c.addEventListener("pointermove", e => {
+  if (!drawing) return;
+  for (const x of [ctx, mctx]) { x.lineTo(e.offsetX, e.offsetY); x.stroke(); }
+  document.getElementById("face").textContent = "(✿◠‿◠)";
+  clearTimeout(timer);
+  timer = setTimeout(predict, 80);
+});
+window.addEventListener("pointerup", () => {
+  if (drawing) { drawing = false; predict(); }
+});
+
+// crop to drawn area, scale to 20px, center in 28x28 (MNIST style)
+function getPixels() {
+  const d = mctx.getImageData(0, 0, 280, 280).data;
+  let minX = 280, minY = 280, maxX = -1, maxY = -1;
+  for (let y = 0; y < 280; y++)
+    for (let x = 0; x < 280; x++)
+      if (d[(y * 280 + x) * 4] > 40) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+  if (maxX < 0) return null;
+  const w = maxX - minX + 1, h = maxY - minY + 1;
+  const s = 20 / Math.max(w, h), dw = w * s, dh = h * s;
+  sctx.fillStyle = "#000"; sctx.fillRect(0, 0, 28, 28);
+  sctx.imageSmoothingQuality = "high";
+  sctx.drawImage(m, minX, minY, w, h, (28 - dw) / 2, (28 - dh) / 2, dw, dh);
+  const img = sctx.getImageData(0, 0, 28, 28).data;
+  const px = [];
+  for (let i = 0; i < img.length; i += 4) px.push(img[i] / 255);
+  return px;
+}
+
+async function predict() {
+  const pixels = getPixels();
+  if (!pixels) return reset("(・ω・)", "draw me a number~");
+  const res = await fetch("/predict", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pixels })
+  });
+  const { digit, probs } = await res.json();
+  const conf = Math.round(probs[digit] * 100);
+  document.getElementById("digit").textContent = digit;
+  document.getElementById("face").textContent = conf > 80 ? "(◕‿◕)♡" : "(・・?)";
+  document.getElementById("sure").textContent = `${conf}% sure ✨`;
+  probs.forEach((p, i) => document.getElementById("f" + i).style.width = (p * 100) + "%");
+}
+</script>
+</body>
+</html>
