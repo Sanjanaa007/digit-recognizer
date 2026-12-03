@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="screenshot.png" width="600" alt="demo">
+  <img src="screenshot(2).png" width="600" alt="demo">
 </p>
 
 <p align="center">
